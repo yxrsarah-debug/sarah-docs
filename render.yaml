@@ -1,7 +1,7 @@
 # Render Blueprint: New > Blueprint > select this repo. ANTHROPIC_API_KEY is optional (enables AI features).
 services:
   - type: web
-    name: ajaia-docs
+    name: sarah-docs
     runtime: node
     plan: free
     buildCommand: npm ci --include=dev && npm run build
