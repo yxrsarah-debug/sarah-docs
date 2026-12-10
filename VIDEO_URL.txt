@@ -1,1 +1,3 @@
-Walkthrough video: <VIDEO_URL>
+Walkthrough video: https://youtu.be/66C169XFq0k
+Live product: https://sarah-docs.onrender.com
+Source: https://github.com/yxrsarah-debug/sarah-docs

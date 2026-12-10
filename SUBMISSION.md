@@ -2,7 +2,7 @@
 
 **Candidate:** Xirui (Sarah) Yu
 **Live product:** https://sarah-docs.onrender.com
-**Walkthrough video:** <VIDEO_URL> (also in `VIDEO_URL.txt`)
+**Walkthrough video:** https://youtu.be/66C169XFq0k (also in `VIDEO_URL.txt`)
 **Test accounts:** no passwords. On the sign-in screen pick Alice (owner), Bob (editor) or Carol (viewer). Details in README.
 
 ## Included in this folder
