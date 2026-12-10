@@ -56,6 +56,7 @@ export const api = {
   get: (id: number) => req<Doc>("GET", `/api/documents/${id}`),
   save: (id: number, patch: { title?: string; content?: string; baseVersion: number }) =>
     req<{ version: number; updated_at: string }>("PATCH", `/api/documents/${id}`, patch),
+  rename: (id: number, title: string) => req<{ id: number; title: string }>("PATCH", `/api/documents/${id}`, { title }),
   remove: (id: number) => req<void>("DELETE", `/api/documents/${id}`),
   import: (file: File) => { const f = new FormData(); f.append("file", file); return req<Doc>("POST", "/api/documents/import", f); },
   share: (id: number, email: string, role: Share["role"]) => req<Share[]>("POST", `/api/documents/${id}/shares`, { email, role }),

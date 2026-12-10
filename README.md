@@ -1,8 +1,15 @@
 # Ajaia Docs
 
-A lightweight collaborative document editor: create and format documents, import files, share them as editor or viewer, and get **AI suggestions as tracked changes** that you accept or reject one by one.
+A lightweight collaborative document editor: **real-time co-editing with live cursors**, rich-text formatting, file import, sharing as editor or viewer, and **AI suggestions as tracked changes** that you accept or reject one by one.
 
 **Live demo:** https://ajaia-docs-p7jd.onrender.com (free hosting: the first load after ~15 min idle takes 30–60 s)
+
+## Quick 30-second demo
+1. Open the live demo and sign in as **Alice**. Open **Q1 Launch Plan**.
+2. Open the same URL in a **private/incognito window** (it keeps a separate sign-in), sign in as **Bob**, and open **Q1 Launch Plan**.
+3. Type in either window: the text, a named cursor and an "Alice/Bob is here" indicator appear in the other instantly. Press ⌘Z in one window: only that user's own edits are undone.
+4. Sign in as **Carol** (view only): she sees live edits but can't type.
+5. As Alice, open **Draft: Welcome email for new customers** and click **✨ Review** → **Review** to see AI suggestions as tracked changes.
 
 ## Demo accounts (no password: pick one on the sign-in screen)
 
@@ -15,12 +22,12 @@ A lightweight collaborative document editor: create and format documents, import
 Use **Switch user** (top right) to move between accounts.
 
 ## Features
-- **Documents:** create, rename (click the title), edit, delete (owner only). Autosaves ~1 s after you stop typing, with a visible "Saving… / Saved" state.
+- **Real-time co-editing:** several people edit the same document at once; edits merge without conflicts (Yjs CRDT over WebSockets), each person sees the others' named cursors and who is online, and ⌘Z only undoes your own edits. Edits made while briefly offline sync on reconnect.
+- **Documents:** create, rename (click the title), edit, delete (owner only). Changes save automatically; the header shows "All changes saved", "Syncing…" or "Offline".
 - **Rich text (TipTap):** bold, italic, underline, Heading 1–3, bulleted and numbered lists, undo/redo, standard keyboard shortcuts.
 - **File upload:** **Upload file** turns a `.txt`, `.md` or `.docx` file (max 2 MB) into a new editable document, keeping headings, lists and bold/italic where the source has them. Other types are rejected with a clear message.
 - **Sharing:** the owner shares by email with **Can edit** or **View only**, can change roles and remove access. The home page separates **My documents** and **Shared with me** (showing owner and access level). Viewers get a read-only editor.
-- **Persistence:** SQLite. Content is stored as sanitized HTML, so formatting survives reloads.
-- **Conflict safety:** each save carries a version number. If someone else saved first, the save is rejected (409) and the user is warned instead of either edit being silently overwritten.
+- **Persistence:** SQLite. Each document stores its collaborative (Yjs) state plus a sanitized HTML snapshot, so formatting survives reloads and server restarts.
 - **Export:** download any document you can open as Markdown.
 
 ### In-depth feature: AI review ("Suggesting" mode)
@@ -47,7 +54,7 @@ Data is stored in `./data/app.db`; delete that file to reset to the demo data.
 | Command | What it does |
 |---|---|
 | `npm run dev` | API (auto-reload) + Vite dev server |
-| `npm test` | 25 tests: access control, sharing, validation, sanitizing, conflicts, file import, AI routes (fake model), suggestion validation and anchoring |
+| `npm test` | 30 tests: access control, sharing, validation, sanitizing, file import, AI routes (fake model), suggestion validation and anchoring, CRDT merge + per-user undo, and live WebSocket sync/permissions |
 | `npm run typecheck` | TypeScript check |
 | `npm run build && npm start` | Production mode: one Express server serves the API and the built app on :3001 |
 
@@ -57,15 +64,18 @@ Render free tier, one web service from `render.yaml` (New → Blueprint → sele
 ## Project layout
 ```
 server/  index.ts (entry) · app.ts (routes, access control, suggestion validation) · db.ts (schema + queries)
+         collab.ts (Hocuspocus/Yjs live editing: auth, read-only viewers, persistence) · schema.ts
          ai.ts (all Claude calls + rate limit) · content.ts (sanitizing, import, export) · seed.ts
-src/     App.tsx (auth + routing) · DocList.tsx · EditorPage.tsx (autosave, conflicts)
+src/     App.tsx (auth + routing) · DocList.tsx · EditorPage.tsx (live editor, cursors, presence)
          suggestions.ts (ProseMirror plugin: inline tracked changes) · ReviewPanel.tsx
          AiTools.tsx (rewrite menu, summary) · Toolbar.tsx · ShareDialog.tsx · api.ts
-tests/   api.test.ts · ai.test.ts · suggestions.test.ts · fixtures/sample.docx
+tests/   api.test.ts · ai.test.ts · suggestions.test.ts · realtime.test.ts · fixtures/sample.docx
 docs/    ARCHITECTURE.md · AI_WORKFLOW.md
 ```
 
 ## Known limitations
 - **Mock auth:** the browser sends the chosen user's id in a header. This is for demoing sharing only and is not secure.
-- **No real-time co-editing:** two people editing at once get a conflict warning rather than merged edits.
+- **Single server instance:** live documents are held in one process's memory. Scaling out would need the Hocuspocus Redis extension.
+- **AI suggestion lists aren't pushed live:** a collaborator sees a new review's suggestions after reopening the document (the edits themselves are live).
+- **Renames aren't live:** other people see a new title after reopening the document.
 - **Demo data resets:** Render's free disk is wiped on each redeploy, so the demo data is re-seeded.

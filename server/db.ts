@@ -11,6 +11,7 @@ export type DocRow = {
   content: string; // sanitized HTML produced by the TipTap editor
   owner_id: number;
   version: number; // incremented on every save; used to detect conflicting edits
+  ydoc: Uint8Array | null; // Yjs CRDT state for real-time editing (null until first opened live)
   created_at: string;
   updated_at: string;
 };
@@ -69,6 +70,10 @@ export function openDb(file = process.env.DB_PATH ?? "./data/app.db") {
     );
     CREATE INDEX IF NOT EXISTS idx_sugg_doc ON ai_suggestions(document_id, status);
   `);
+  // Migration for databases created before real-time editing existed.
+  const cols = db.prepare("PRAGMA table_info(documents)").all() as { name: string }[];
+  if (!cols.some((c) => c.name === "ydoc")) db.exec("ALTER TABLE documents ADD COLUMN ydoc BLOB");
+
   const insert = db.prepare("INSERT OR IGNORE INTO users (name, email) VALUES (?, ?)");
   for (const u of SEED_USERS) insert.run(u.name, u.email);
   return db;
@@ -120,9 +125,19 @@ export function makeRepo(db: Db) {
       const sets = ["version = version + 1", "updated_at = datetime('now')"];
       const args: (string | number)[] = [];
       if (patch.title !== undefined) { sets.push("title = ?"); args.push(patch.title); }
-      if (patch.content !== undefined) { sets.push("content = ?"); args.push(patch.content); }
+      if (patch.content !== undefined) { sets.push("content = ?", "ydoc = NULL"); args.push(patch.content); }
       const r = db.prepare(`UPDATE documents SET ${sets.join(", ")} WHERE id = ? AND version = ?`).run(...args, id, baseVersion);
       return r.changes > 0;
+    },
+
+    /** Persist live-collaboration state: the CRDT blob plus an HTML snapshot for everything else. */
+    storeCollabState(id: number, ydoc: Uint8Array, html: string) {
+      db.prepare("UPDATE documents SET ydoc = ?, content = ?, version = version + 1, updated_at = datetime('now') WHERE id = ?").run(ydoc, html, id);
+    },
+
+    /** Title-only rename. Not version-checked: live edits bump the version constantly. */
+    renameDoc(id: number, title: string) {
+      db.prepare("UPDATE documents SET title = ?, updated_at = datetime('now') WHERE id = ?").run(title, id);
     },
 
     deleteDoc: (id: number) => db.prepare("DELETE FROM documents WHERE id = ?").run(id),

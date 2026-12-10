@@ -20,8 +20,11 @@
 - **Added what AI didn't suggest at first:** server-side HTML sanitizing (shared documents render in other people's browsers) and version-checked saves (without them, the last save silently wins).
 - **UI polish found by looking at it:** a long "save blocked" message pushed the Delete button onto a second line; I shortened it.
 
+- **Rejected an AI-generated plan for real-time editing:** it proposed rewriting onto Next.js + Vercel + Fly.io + Postgres (three services). I kept the existing stack and attached Hocuspocus to the same Express server and SQLite database: one service, no rewrite, and built on a separate branch so the working version stayed deployed until the new one passed tests.
+- **Checked library APIs against the installed code**, not memory: Hocuspocus v4 changed how connections are attached (`handleConnection` + a web `Request`), and TipTap v3 renamed the collaboration cursor extension and its undo option.
+
 ## How I verified correctness, UX and reliability
-- **Automated:** 25 tests plus `tsc --noEmit` on every change.
+- **Automated:** 30 tests plus `tsc --noEmit` on every change, including real WebSocket clients in the test run.
 - **Manual walkthrough in a real browser (production build):** signed in as each seeded user and checked:
   - formatting with toolbar and shortcuts → autosave → reload, formatting kept
   - Carol (viewer): read-only editor, no Share/Delete, private docs return "no access"
@@ -30,5 +33,6 @@
   - simulating a concurrent save from another user → conflict banner with edits kept on screen
   - **AI review against the real Claude API** on a rough draft: 7 suggestions, all anchored inline, none dropped; accept/reject persisted after reload; the review panel reopens with pending items
   - AI rewrite ("professional") and summary (run as the viewer, which is allowed) checked for sensible output
+  - **Real-time:** Alice and Bob in two browser sessions. Bob's typing appeared in Alice's editor with his named cursor and a "Bob is here" indicator; Alice accepted an AI suggestion and it appeared in Bob's editor; restarting the server kept all live edits
 - **Found by looking, not by tests:** the header wrapped onto two lines once the AI buttons were added, and the "7 suggestions" note didn't update as suggestions were resolved. Both fixed.
 - **Rule I followed:** AI writes the first draft. I decide the scope and the security boundaries, and nothing counts as done until a test or a check in the browser shows it working.

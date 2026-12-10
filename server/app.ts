@@ -2,6 +2,12 @@ import express, { type Request, type Response, type NextFunction } from "express
 import multer from "multer";
 import { z } from "zod";
 import type { Repo, Role, User } from "./db.ts";
+
+/** What the REST layer needs to know about live editing (see collab.ts). */
+export interface LiveDocs {
+  liveHtml(docId: number): string | null;
+  isOpen(docId: number): boolean;
+}
 import { sanitize, fileToDocument, toMarkdown, htmlToText, MAX_UPLOAD_BYTES, UnsupportedFileError } from "./content.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { REWRITE_ACTIONS, AiUnavailableError, rateLimiter, type Ai, type RewriteAction, type ReviewItem } from "./ai.ts";
@@ -18,8 +24,9 @@ const Title = z.string().trim().min(1, "Title is required").max(200);
 const Content = z.string().max(1_000_000, "Document is too large");
 const CreateDoc = z.object({ title: Title.default("Untitled document"), content: Content.default("") });
 const UpdateDoc = z
-  .object({ title: Title.optional(), content: Content.optional(), baseVersion: z.number().int().positive() })
-  .refine((v) => v.title !== undefined || v.content !== undefined, "Nothing to update");
+  .object({ title: Title.optional(), content: Content.optional(), baseVersion: z.number().int().positive().optional() })
+  .refine((v) => v.title !== undefined || v.content !== undefined, "Nothing to update")
+  .refine((v) => v.content === undefined || v.baseVersion !== undefined, "baseVersion is required when saving content");
 const ShareInput = z.object({ email: z.string().trim().email("Enter a valid email"), role: z.enum(["editor", "viewer"]) });
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES } });
@@ -60,7 +67,15 @@ export function validateSuggestions(items: ReviewItem[], docText: string) {
   return { kept, dropped };
 }
 
-export function createApp(repo: Repo, ai: Ai | null = null, aiLimit = rateLimiter(30, 60 * 60 * 1000)) {
+export function createApp(
+  repo: Repo,
+  ai: Ai | null = null,
+  aiLimit = rateLimiter(30, 60 * 60 * 1000),
+  live: LiveDocs = { liveHtml: () => null, isOpen: () => false },
+) {
+  /** Current content: the live collaborative version if open, otherwise the stored snapshot. */
+  const currentHtml = (docId: number, stored: string) => live.liveHtml(docId) ?? stored;
+
   const app = express();
   app.use(express.json({ limit: "2mb" }));
 
@@ -110,17 +125,22 @@ export function createApp(repo: Repo, ai: Ai | null = null, aiLimit = rateLimite
   app.get("/api/documents/:id", (req, res) => {
     const { doc, role } = access(req, "viewer");
     const owner = repo.userById(doc.owner_id)!;
-    res.json({ ...doc, role, owner, shares: role === "owner" ? repo.shares(doc.id) : undefined, suggestions: repo.suggestions(doc.id) });
+    const { ydoc: _ydoc, ...rest } = doc; // binary CRDT state never goes over REST
+    res.json({ ...rest, content: currentHtml(doc.id, doc.content), role, owner, shares: role === "owner" ? repo.shares(doc.id) : undefined, suggestions: repo.suggestions(doc.id) });
   });
 
   app.patch("/api/documents/:id", (req, res) => {
     const { id } = access(req, "editor");
     const input = UpdateDoc.parse(req.body);
-    const ok = repo.updateDoc(id, input.baseVersion, {
-      title: input.title,
-      content: input.content === undefined ? undefined : sanitize(input.content),
-    });
-    if (!ok) throw new HttpError(409, "This document was changed by someone else. Reload to get the latest version.");
+    if (input.content === undefined) {
+      repo.renameDoc(id, input.title!); // live content edits flow through the collaboration channel
+    } else {
+      // Whole-document writes over REST (API clients, tests). Refused while people are editing live,
+      // because the in-memory CRDT would overwrite it on the next save.
+      if (live.isOpen(id)) throw new HttpError(409, "This document is open for live editing. Edit it in the editor.");
+      const ok = repo.updateDoc(id, input.baseVersion!, { title: input.title, content: sanitize(input.content) });
+      if (!ok) throw new HttpError(409, "This document was changed by someone else. Reload to get the latest version.");
+    }
     const doc = repo.getDoc(id)!;
     res.json({ id: doc.id, title: doc.title, version: doc.version, updated_at: doc.updated_at });
   });
@@ -136,7 +156,7 @@ export function createApp(repo: Repo, ai: Ai | null = null, aiLimit = rateLimite
     const filename = doc.title.replace(/[^\w\- ]+/g, "").trim() || "document";
     res.setHeader("Content-Type", "text/markdown; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}.md"`);
-    res.send(`# ${doc.title}\n\n${toMarkdown(doc.content)}\n`);
+    res.send(`# ${doc.title}\n\n${toMarkdown(currentHtml(doc.id, doc.content))}\n`);
   });
 
   // ---- AI (optional) ----
@@ -158,7 +178,7 @@ export function createApp(repo: Repo, ai: Ai | null = null, aiLimit = rateLimite
   // Summarizes the saved document. Anyone who can read it can summarize it.
   app.post("/api/documents/:id/ai/summary", async (req, res) => {
     const { doc } = access(req, "viewer");
-    const text = htmlToText(doc.content);
+    const text = htmlToText(currentHtml(doc.id, doc.content));
     if (text.length < 40) throw new HttpError(400, "Write a bit more before summarizing");
     res.json(await requireAi(req).summarize(doc.title, text.slice(0, 200_000)));
   });
@@ -168,7 +188,7 @@ export function createApp(repo: Repo, ai: Ai | null = null, aiLimit = rateLimite
   app.post("/api/documents/:id/ai/review", async (req, res) => {
     const { doc } = access(req, "editor");
     const { focus } = Review.parse(req.body ?? {});
-    const text = htmlToText(doc.content);
+    const text = htmlToText(currentHtml(doc.id, doc.content));
     if (text.length < 40) throw new HttpError(400, "Write a bit more before asking for a review");
     const raw = await requireAi(req).review(doc.title, text.slice(0, 100_000), REVIEW_FOCUS[focus]);
     const { kept, dropped } = validateSuggestions(raw, text);

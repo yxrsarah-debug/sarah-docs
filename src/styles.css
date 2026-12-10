@@ -125,3 +125,14 @@ button.link { background: none; border: none; color: var(--accent); padding: 0; 
 .cat.concision { background: #fef7e0; color: #7a5800; }
 .cat.tone { background: #f3e8ff; color: #6b21a8; }
 .stats { border-top: 1px solid var(--line); padding-top: 8px; }
+
+/* Real-time collaboration */
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #bbb; margin-right: 4px; vertical-align: middle; }
+.dot.live { background: #1e8e3e; box-shadow: 0 0 0 3px #e6f4ea; }
+.presence { display: inline-flex; align-items: center; gap: 4px; }
+.avatar.sm { width: 24px; height: 24px; font-size: 12px; border: 2px solid #fff; margin-left: -6px; }
+.avatar.sm:first-child { margin-left: 0; }
+.small.inline { display: inline; margin-left: 6px; }
+.collaboration-carets__caret { border-left: 1px solid; border-right: 1px solid; margin-left: -1px; margin-right: -1px; position: relative; word-break: normal; pointer-events: none; }
+.collaboration-carets__label { position: absolute; top: -1.4em; left: -1px; font-size: 11px; font-weight: 600; line-height: normal; color: #fff; padding: 1px 6px; border-radius: 4px 4px 4px 0; white-space: nowrap; user-select: none; }
+.collaboration-carets__selection { opacity: .25; }
