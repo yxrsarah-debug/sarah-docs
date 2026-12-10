@@ -1,0 +1,16 @@
+# Render Blueprint: New > Blueprint > select this repo. ANTHROPIC_API_KEY is optional (enables AI features).
+services:
+  - type: web
+    name: ajaia-docs
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: SEED_DEMO
+        value: "true"
+      - key: ANTHROPIC_API_KEY
+        sync: false
