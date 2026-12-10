@@ -2,7 +2,7 @@
 
 A lightweight collaborative document editor: **real-time co-editing with live cursors**, rich-text formatting, file import, sharing as editor or viewer, and **AI suggestions as tracked changes** that you accept or reject one by one.
 
-**Live demo:** https://ajaia-docs-p7jd.onrender.com (free hosting: the first load after ~15 min idle takes 30–60 s)
+**Live demo:** https://sarah-docs.onrender.com (free hosting: the first load after ~15 min idle takes 30–60 s)
 
 ## Quick 30-second demo
 1. Open the live demo and sign in as **Alice**. Open **Q1 Launch Plan**.
