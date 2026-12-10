@@ -1,4 +1,4 @@
-# Ajaia Docs
+# Sarah Docs
 
 A lightweight collaborative document editor: **real-time co-editing with live cursors**, rich-text formatting, file import, sharing as editor or viewer, and **AI suggestions as tracked changes** that you accept or reject one by one.
 

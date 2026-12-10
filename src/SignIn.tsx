@@ -4,7 +4,7 @@ export function SignIn({ users, onSignIn }: { users: User[]; onSignIn: (id: numb
   return (
     <div className="center">
       <div className="card signin">
-        <h1>Ajaia Docs</h1>
+        <h1>Sarah Docs</h1>
         <p className="muted">Demo sign-in: pick a seeded account. Switch accounts to test sharing.</p>
         <div className="stack">
           {users.map((u) => (

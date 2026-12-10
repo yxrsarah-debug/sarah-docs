@@ -35,7 +35,7 @@ export default function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <a className="brand" href="#/">Ajaia Docs</a>
+        <a className="brand" href="#/">Sarah Docs</a>
         <div className="me">
           <span className="avatar" title={me.email}>{me.name[0]}</span>
           <span className="hide-sm">{me.name}</span>

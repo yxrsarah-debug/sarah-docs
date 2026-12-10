@@ -1,4 +1,4 @@
-# Submission — Ajaia Docs
+# Submission — Sarah Docs
 
 **Candidate:** Xirui (Sarah) Yu
 **Live product:** https://ajaia-docs-p7jd.onrender.com
