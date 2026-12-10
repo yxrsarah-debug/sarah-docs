@@ -2,7 +2,7 @@
 
 A lightweight collaborative document editor: create and format documents, import files, share them as editor or viewer, and get **AI suggestions as tracked changes** that you accept or reject one by one.
 
-**Live demo:** <LIVE_URL> (free hosting: the first load after ~15 min idle takes 30–60 s)
+**Live demo:** https://ajaia-docs-p7jd.onrender.com (free hosting: the first load after ~15 min idle takes 30–60 s)
 
 ## Demo accounts (no password: pick one on the sign-in screen)
 
