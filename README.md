@@ -11,6 +11,11 @@ A lightweight collaborative document editor: **real-time co-editing with live cu
 4. Sign in as **Carol** (view only): she sees live edits but can't type.
 5. As Alice, open **Draft: Welcome email for new customers** and click **✨ Review** → **Review** to see AI suggestions as tracked changes.
 
+## Screenshots
+| Real-time co-editing | Read-only viewer | AI suggestions |
+|---|---|---|
+| ![Real-time co-editing](docs/screenshots/1-realtime-coediting.jpg) | ![Viewer](docs/screenshots/2-viewer-read-only.jpg) | ![AI suggestions](docs/screenshots/3-ai-suggestions.jpg) |
+
 ## Demo accounts (no password: pick one on the sign-in screen)
 
 | User | Email | What to look at |

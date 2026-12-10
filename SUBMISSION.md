@@ -1,22 +1,37 @@
 # Submission — Sarah Docs
 
 **Candidate:** Xirui (Sarah) Yu
-**Live product:** https://sarah-docs.onrender.com
+**Live product:** https://sarah-docs.onrender.com (free hosting: the first load after ~15 min idle can take 30–60 s)
 **Walkthrough video:** https://youtu.be/66C169XFq0k (also in `VIDEO_URL.txt`)
-**Test accounts:** no passwords. On the sign-in screen pick Alice (owner), Bob (editor) or Carol (viewer). Details in README.
+**Source on GitHub:** https://github.com/yxrsarah-debug/sarah-docs
+
+## Test accounts (no passwords)
+Pick one on the sign-in screen. To test sharing, open a second browser window in private/incognito mode and sign in as another user.
+
+| User | Email (use it in the Share dialog) | Seeded access |
+|---|---|---|
+| Alice Chen | alice@ajaia.test | Owns "Q1 Launch Plan", "Draft: Welcome email for new customers" and a private doc |
+| Bob Martinez | bob@ajaia.test | Editor on Alice's plan and welcome email; owns "Design review notes" (shared with Alice as viewer) |
+| Carol Singh | carol@ajaia.test | Viewer on Alice's plan |
+
+## Run locally
+Node.js 22.13+: `npm install`, then `npm run dev`, then open http://localhost:5173. AI features are optional and need `ANTHROPIC_API_KEY` in `.env` (see `.env.example`). Full steps in `README.md`.
 
 ## Included in this folder
 | Item | Path |
 |---|---|
-| Source code | `server/`, `src/`, `tests/`, `package.json`, config files |
+| Source code | `server/` (API, real-time server, database), `src/` (React app), `index.html` |
+| Tests (30) | `tests/` (including `tests/fixtures/sample.docx`) |
+| Config | `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `.env.example`, `.gitignore` |
 | Setup and run instructions | `README.md` |
 | Architecture note | `docs/ARCHITECTURE.md` |
 | AI workflow note | `docs/AI_WORKFLOW.md` |
+| Screenshots | `docs/screenshots/` (real-time co-editing, read-only viewer, AI suggestions) |
 | Walkthrough video link | `VIDEO_URL.txt` |
-| Deployment config | `render.yaml` |
+| Deployment config (Render) | `render.yaml` |
 | This file | `SUBMISSION.md` |
 
-No screenshots are included: the live URL and seeded accounts need no extra setup.
+No extra setup is needed to review: the live URL and seeded accounts work as-is.
 
 ## Status
 **Depth areas:**
@@ -35,13 +50,13 @@ No screenshots are included: the live URL and seeded accounts need no extra setu
 - Markdown export
 - 30 automated tests, including live WebSocket sync and permission tests
 
-**Partial or simplified on purpose**
+**Incomplete or simplified on purpose**
 - Mock authentication (pick a seeded user)
 - One server instance holds live documents (scaling out needs Redis)
 - New AI suggestion lists and title renames reach collaborators when they reopen the document (edits themselves are live)
 - Demo data resets when the free host redeploys
 
-**Next 2–4 hours**
+**What I would build next with another 2–4 hours**
 1. Version history: Yjs snapshots per save, preview and restore (also a safety net for "Accept all")
 2. Push AI review suggestions and renames live to collaborators (via Yjs shared maps)
 3. Real authentication (email magic link) and Postgres for durable hosting
